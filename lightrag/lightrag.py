@@ -3698,9 +3698,14 @@ class LightRAG:
                 ) from e
 
             # 10. Delete original document and status
+            #     When skip_rebuild is set the caller handles a deferred rebuild
+            #     that may fail.  Keep doc_status alive so the user can re-trigger
+            #     deletion later (idempotent).  The caller will clean it up after
+            #     the rebuild succeeds.
             try:
                 await self.full_docs.delete([doc_id])
-                await self.doc_status.delete([doc_id])
+                if not skip_rebuild:
+                    await self.doc_status.delete([doc_id])
             except Exception as e:
                 logger.error(f"Failed to delete document and status: {e}")
                 raise Exception(f"Failed to delete document and status: {e}") from e
